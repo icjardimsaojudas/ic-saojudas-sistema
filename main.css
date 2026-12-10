@@ -120,7 +120,8 @@ a { color: var(--green-700); }
 }
 .sidebar__link:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
 .sidebar__link.is-active { background: var(--green-700); color: #fff; font-weight: 700; }
-.sidebar__footer { margin-top: auto; }
+.sidebar__footer { margin-top: auto; display: flex; flex-direction: column; gap: 2px; }
+.sidebar__logout { width: 100%; background: none; border: 0; font-family: inherit; cursor: pointer; text-align: left; }
 .admin-main { flex: 1; min-width: 0; }
 .admin-main .page { max-width: 1100px; }
 
@@ -133,7 +134,10 @@ a { color: var(--green-700); }
   .sidebar__nav { flex-direction: row; overflow-x: auto; gap: 6px; scrollbar-width: none; }
   .sidebar__nav::-webkit-scrollbar { display: none; }
   .sidebar__link { padding: 9px 12px; font-size: 0.85rem; }
-  .sidebar__footer { display: none; }
+  .sidebar { position: relative; }
+  .sidebar__footer { position: absolute; top: 12px; right: 12px; margin: 0; }
+  .sidebar__footer .sidebar__back { display: none; }
+  .sidebar__logout { padding: 9px 12px; background: rgba(255,255,255,0.08); border-radius: 10px; }
 }
 
 /* ---------- cartões ---------- */
@@ -226,13 +230,13 @@ button.row-card:hover { border-color: var(--green-500); }
 /* ---------- formulários ---------- */
 .field { margin-bottom: 16px; }
 .field label { display: block; font-size: 0.85rem; font-weight: 700; color: var(--green-900); margin-bottom: 6px; }
-.field input, .field select, .field textarea {
+.field input:not([type="checkbox"]):not([type="radio"]), .field select, .field textarea {
   width: 100%; padding: 12px 14px; min-height: 46px;
   border: 1px solid var(--line); border-radius: var(--radius-sm);
   font-size: 1rem; font-family: var(--font-body); background: #fff; color: var(--ink);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.field input:focus, .field select:focus, .field textarea:focus {
+.field input:not([type="checkbox"]):not([type="radio"]):focus, .field select:focus, .field textarea:focus {
   outline: none; border-color: var(--green-700); box-shadow: 0 0 0 4px rgba(20, 99, 86, 0.14);
 }
 
@@ -643,6 +647,29 @@ button.row-card:hover { border-color: var(--green-500); }
   width: auto;
   margin-top: 3px;
   accent-color: var(--green-500);
+}
+/* opções alinhadas: caixinha e texto na mesma linha */
+.field .pastoral-option,
+.pastoral-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 14px;
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.35;
+}
+.pastoral-option input[type="checkbox"],
+.pastoral-option input[type="radio"] {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--green-700);
 }
 .pastoral-option:has(input:checked) {
   border-color: var(--green-500);
