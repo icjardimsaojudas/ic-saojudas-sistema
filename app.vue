@@ -14,10 +14,14 @@
           </NuxtLink>
         </nav>
         <div class="sidebar__footer">
-          <NuxtLink to="/" class="sidebar__link">
+          <NuxtLink to="/" class="sidebar__link sidebar__back">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
             <span>Voltar ao site</span>
           </NuxtLink>
+          <button class="sidebar__link sidebar__logout" @click="logout">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+            <span>Sair</span>
+          </button>
         </div>
       </aside>
       <main class="admin-main">
@@ -68,4 +72,10 @@ function isActive(path: string) {
 }
 
 watch(() => route.path, () => (menuOpen.value = false));
+
+const supabase = useSupabaseClient();
+async function logout() {
+  await supabase.auth.signOut();
+  await navigateTo("/admin/login");
+}
 </script>

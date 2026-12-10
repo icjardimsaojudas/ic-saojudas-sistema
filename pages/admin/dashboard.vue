@@ -90,9 +90,11 @@
           </div>
         </div>
         <div v-if="!series.length" class="empty empty--small" style="margin-top:12px;">Sem registros desse campo no período.</div>
+        <div v-else ref="chartBox" class="chart-box">
         <svg
-          v-else
           :viewBox="`0 0 ${W} ${H}`"
+          :width="W"
+          :height="H"
           class="chart"
           role="img"
           :aria-label="`Gráfico de ${fieldLabel}: ${series.length} registros, média ${fmt(avg)}`"
@@ -100,28 +102,37 @@
         >
           <defs>
             <linearGradient id="dashArea" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#146356" stop-opacity="0.22" />
+              <stop offset="0" stop-color="#146356" stop-opacity="0.18" />
               <stop offset="1" stop-color="#146356" stop-opacity="0" />
             </linearGradient>
           </defs>
-          <g v-for="g in grid" :key="g.y">
-            <line :x1="PAD_L" :x2="W - PAD_R" :y1="g.y" :y2="g.y" stroke="#eee8dd" />
-            <text :x="PAD_L - 8" :y="g.y + 4" text-anchor="end" font-size="11" fill="#6b7672">{{ fmt(g.value) }}</text>
+          <!-- linhas de referência (baixa opacidade) com os números do eixo -->
+          <g v-for="g in grid" :key="g.value">
+            <line :x1="PAD_L" :x2="W - PAD_R" :y1="g.y" :y2="g.y" stroke="#0b3d3a" :stroke-opacity="g.value === 0 ? 0.25 : 0.08" />
+            <text :x="PAD_L - 8" :y="g.y + 4" text-anchor="end" font-size="12" fill="#5d6b67">{{ fmt(g.value) }}</text>
           </g>
+          <!-- linha vertical fraca em cada celebração -->
+          <line v-for="(p, i) in points" :key="'v' + i" :x1="p.x" :x2="p.x" :y1="PAD_T" :y2="H - PAD_B" stroke="#0b3d3a" :stroke-opacity="hover === i ? 0.18 : 0.05" />
           <path :d="areaPath" fill="url(#dashArea)" />
           <line :x1="PAD_L" :x2="W - PAD_R" :y1="avgY" :y2="avgY" stroke="#b8892e" stroke-width="1.5" stroke-dasharray="5 5" />
-          <polyline :points="linePoints" fill="none" stroke="#146356" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+          <g :transform="`translate(${W - PAD_R} ${avgY - 6})`">
+            <text text-anchor="end" font-size="11" font-weight="700" fill="#8a5a00" stroke="#fff" stroke-width="4" paint-order="stroke">média {{ fmt(avg) }}</text>
+          </g>
+          <polyline :points="linePoints" fill="none" stroke="#146356" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
           <g v-for="(p, i) in points" :key="i">
             <rect :x="p.x - hitW / 2" :y="PAD_T" :width="hitW" :height="H - PAD_T - PAD_B" fill="transparent" @mouseenter="hover = i" @click="hover = i" />
-            <circle :cx="p.x" :cy="p.y" :r="hover === i ? 6 : 3.5" :fill="hover === i ? '#fff' : '#146356'" stroke="#146356" stroke-width="3" pointer-events="none" />
-            <text v-if="showLabel(i)" :x="p.x" :y="H - 8" font-size="10" fill="#6b7672" text-anchor="middle">{{ formatShort(p.date) }}</text>
+            <circle :cx="p.x" :cy="p.y" :r="hover === i ? 6 : 4" fill="#fff" stroke="#146356" stroke-width="2.5" pointer-events="none" />
+            <!-- número em cima de cada ponto -->
+            <text v-if="showValue(i)" :x="p.x" :y="p.y - 10" text-anchor="middle" font-size="12" font-weight="800" fill="#0b3d3a" stroke="#fff" stroke-width="4" paint-order="stroke" pointer-events="none">{{ fmt(p.value) }}</text>
+            <text v-if="showLabel(i)" :x="p.x" :y="H - 8" font-size="11" fill="#5d6b67" text-anchor="middle">{{ formatShort(p.date) }}</text>
           </g>
-          <g v-if="hover !== null && points[hover]" :transform="`translate(${tipX} ${Math.max(points[hover].y - 46, 2)})`" pointer-events="none">
-            <rect width="120" height="34" rx="8" fill="#0b3d3a" />
-            <text x="60" y="15" text-anchor="middle" font-size="10" fill="#9fd0c3">{{ formatShort(points[hover].date) }} · {{ points[hover].label }}</text>
-            <text x="60" y="28" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">{{ fmt(points[hover].value) }}</text>
+          <g v-if="hover !== null && points[hover]" :transform="`translate(${tipX} ${tipY})`" pointer-events="none">
+            <rect width="150" height="40" rx="8" fill="#0b3d3a" />
+            <text x="75" y="16" text-anchor="middle" font-size="11" fill="#9fd0c3">{{ formatShort(points[hover].date) }} · {{ points[hover].label }}</text>
+            <text x="75" y="32" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">{{ fieldLabel }}: {{ fmt(points[hover].value) }}</text>
           </g>
         </svg>
+        </div>
       </section>
 
       <div class="dash-grid">
@@ -261,19 +272,34 @@ const lastDelta = computed(() => {
 });
 
 // ---------- desenho ----------
-const W = 760, H = 260, PAD_L = 48, PAD_R = 16, PAD_T = 16, PAD_B = 28;
-const maxVal = computed(() => niceMax(Math.max(...series.value.map((p: any) => p.value), 1)));
+// O gráfico usa a largura real da tela (no celular os números não ficam minúsculos)
+const chartBox = ref<HTMLElement | null>(null);
+const W = ref(760);
+const H = 280, PAD_R = 14, PAD_T = 26, PAD_B = 28;
+const PAD_L = 40;
+let ro: ResizeObserver | null = null;
+watch(chartBox, (el) => {
+  ro?.disconnect();
+  if (!el) return;
+  ro = new ResizeObserver(([e]) => (W.value = Math.max(280, Math.round(e.contentRect.width))));
+  ro.observe(el);
+});
+onBeforeUnmount(() => ro?.disconnect());
+
+const ticks = computed(() => niceTicks(Math.max(...series.value.map((p: any) => p.value), 1)));
+const maxVal = computed(() => ticks.value[ticks.value.length - 1]);
 const yOf = (v: number) => H - PAD_B - (v / maxVal.value) * (H - PAD_T - PAD_B);
 const points = computed(() => {
   const n = series.value.length;
-  const usable = W - PAD_L - PAD_R - 20;
+  const usable = W.value - PAD_L - PAD_R - 24;
   return series.value.map((p: any, i: number) => ({
     ...p,
-    x: PAD_L + 10 + (n > 1 ? (usable / (n - 1)) * i : usable / 2),
+    x: PAD_L + 12 + (n > 1 ? (usable / (n - 1)) * i : usable / 2),
     y: yOf(p.value),
   }));
 });
-const hitW = computed(() => Math.max((W - PAD_L - PAD_R) / Math.max(points.value.length, 1), 12));
+const gap = computed(() => (points.value.length > 1 ? points.value[1].x - points.value[0].x : 999));
+const hitW = computed(() => Math.max(gap.value, 12));
 const linePoints = computed(() => points.value.map((p: any) => `${p.x},${p.y}`).join(" "));
 const areaPath = computed(() => {
   const pts = points.value;
@@ -282,19 +308,36 @@ const areaPath = computed(() => {
   return `M${pts[0].x},${base} ` + pts.map((p: any) => `L${p.x},${p.y}`).join(" ") + ` L${pts[pts.length - 1].x},${base} Z`;
 });
 const avgY = computed(() => yOf(avg.value));
-const grid = computed(() => [0, 0.5, 1].map((f) => ({ value: maxVal.value * f, y: yOf(maxVal.value * f) })));
+const grid = computed(() => ticks.value.map((v) => ({ value: v, y: yOf(v) })));
 const tipX = computed(() => {
   const p = points.value[hover.value ?? 0];
-  return p ? Math.min(Math.max(p.x - 60, PAD_L), W - PAD_R - 120) : 0;
+  return p ? Math.min(Math.max(p.x - 75, PAD_L), W.value - PAD_R - 150) : 0;
 });
-function showLabel(i: number) {
-  const n = points.value.length;
-  const step = Math.ceil(n / 8);
-  return i % step === 0 || i === n - 1;
+const tipY = computed(() => {
+  const p = points.value[hover.value ?? 0];
+  if (!p) return 0;
+  return p.y - 58 >= 0 ? p.y - 58 : p.y + 14;
+});
+// mostra o número de cada ponto; se estiverem muito juntos, mostra um sim, um não
+function showValue(i: number) {
+  if (hover.value === i) return false;
+  const step = gap.value >= 18 ? 1 : gap.value >= 11 ? 2 : 3;
+  return i % step === 0 || i === points.value.length - 1;
 }
-function niceMax(v: number) {
-  const mag = Math.pow(10, Math.floor(Math.log10(v)));
-  return Math.ceil(v / mag) * mag;
+function showLabel(i: number) {
+  const step = Math.max(1, Math.ceil(52 / gap.value));
+  const n = points.value.length;
+  return (i % step === 0 && n - 1 - i >= step / 2) || i === n - 1;
+}
+// marcas do eixo em números "redondos" (0, 1, 2, 3... ou 0, 50, 100...)
+function niceTicks(max: number) {
+  const raw = max / 4;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = Math.max(1, [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) || mag * 10);
+  const top = Math.ceil(max / step) * step;
+  const out: number[] = [];
+  for (let v = 0; v <= top + 1e-9; v += step) out.push(Math.round(v * 100) / 100);
+  return out;
 }
 
 // ---------- quem respondeu / pontualidade ----------
@@ -379,5 +422,6 @@ function fmt(v: number) {
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 .filters .field { margin-bottom: 0; }
 .chart-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
-.chart { width: 100%; height: auto; margin-top: 12px; display: block; }
+.chart-box { width: 100%; margin-top: 12px; }
+.chart { display: block; max-width: 100%; height: auto; overflow: visible; }
 </style>
