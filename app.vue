@@ -135,3 +135,42 @@ async function logout() {
   await navigateTo("/admin/login");
 }
 </script>
+
+<style>
+/* ===== Menu do celular em tela cheia (estilos ficam aqui no app.vue) ===== */
+@media (max-width: 720px) {
+  .topbar .topbar__nav,
+  .topbar .topbar__nav.is-open { display: none !important; }
+}
+@media (max-width: 900px) {
+  .admin-shell .sidebar { padding: 12px 16px; }
+  .admin-shell .sidebar .sidebar__nav,
+  .admin-shell .sidebar .sidebar__footer { display: none !important; }
+}
+.sidebar__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mobile-only { display: none !important; }
+@media (max-width: 900px) { .mobile-only { display: inline-flex !important; } }
+.icon-btn--dark { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.18); color: #fff; }
+.fsmenu {
+  position: fixed; inset: 0; z-index: 100;
+  background: var(--green-900); color: #fff;
+  display: flex; flex-direction: column;
+  padding: max(16px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+.fsmenu__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.fsmenu__nav { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.fsmenu__label { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; color: var(--green-300); margin: 0 0 6px 4px; }
+.fsmenu__link {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 14px; border-radius: 14px; min-height: 56px;
+  color: #e3f1ec; text-decoration: none; font-size: 1.1rem; font-weight: 700;
+}
+.fsmenu__link:hover { background: rgba(255, 255, 255, 0.06); }
+.fsmenu__link.is-active { background: var(--green-700); color: #fff; }
+.fsmenu__foot { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; }
+.fsmenu__foot .btn { text-decoration: none; }
+.fsmenu__logout { background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, 0.3); }
+.fsmenu-enter-active, .fsmenu-leave-active { transition: opacity 0.18s ease, transform 0.18s ease; }
+.fsmenu-enter-from, .fsmenu-leave-to { opacity: 0; transform: translateY(-8px); }
+</style>
